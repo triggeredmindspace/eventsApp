@@ -1,0 +1,33 @@
+# Local development: `docker compose up --build`, then open http://localhost:8080
+# Containers run with the same hardening as in Kubernetes.
+x-hardening: &hardening
+  read_only: true
+  cap_drop: ["ALL"]
+  security_opt: ["no-new-privileges:true"]
+  init: true
+
+services:
+  server:
+    build: ./server
+    <<: *hardening
+    environment:
+      LOG_LEVEL: info
+    # Not published: only reachable by the client container.
+    expose: ["8082"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8082/readyz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  client:
+    build: ./client
+    <<: *hardening
+    environment:
+      EVENTS_API_URL: http://server:8082
+      LOG_LEVEL: info
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      server:
+        condition: service_healthy

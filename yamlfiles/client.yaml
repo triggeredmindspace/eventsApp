@@ -1,26 +1,80 @@
-apiVersion: apps/v1beta1
+apiVersion: apps/v1
 kind: Deployment
 metadata:
-        #creationTimestamp: null
+  name: client
   labels:
     run: client
-  name: client
+    app.kubernetes.io/name: events-web
+    app.kubernetes.io/part-of: event-hub
 spec:
   replicas: 3
+  revisionHistoryLimit: 5
   selector:
     matchLabels:
       run: client
-  strategy: {}
   template:
     metadata:
-            # creationTimestamp: null
       labels:
-        run: client 
+        run: client
+        app.kubernetes.io/name: events-web
+        app.kubernetes.io/part-of: event-hub
     spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
       containers:
-      - env:
-        - name: SERVER
-          value: "http://server-lb:8082"
-        image: gcr.io/first-tide-253916/client:vBUILDNUMBER
-        name: client     
-status: {}
+        - name: client
+          image: gcr.io/first-tide-253916/client:vBUILDNUMBER
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: NODE_ENV
+              value: production
+            - name: LOG_LEVEL
+              value: info
+            - name: EVENTS_API_URL
+              value: "http://server-lb:8082"
+            # Rate limits are tracked per pod (in memory), so the effective
+            # limit per visitor is roughly this value x replicas.
+            - name: RATE_LIMIT_MAX_WRITES
+              value: "20"
+            # Set to 1 if you put an L7 load balancer / Ingress in front of
+            # this service, so rate limiting sees real client IPs.
+            - name: TRUST_PROXY_HOPS
+              value: "0"
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              memory: 256Mi
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+            failureThreshold: 2
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+          lifecycle:
+            # Give load balancers time to stop routing here before shutdown.
+            preStop:
+              exec:
+                command: ["sleep", "5"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]

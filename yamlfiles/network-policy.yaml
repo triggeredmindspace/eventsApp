@@ -1,0 +1,55 @@
+# Least-privilege network rules. These only take effect on clusters with
+# NetworkPolicy enforcement (on GKE: Dataplane V2 or "network policy" enabled).
+#
+# - The events API accepts traffic only from the web frontend, and makes no
+#   outbound connections at all.
+# - The web frontend may only call the events API (plus cluster DNS).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: server-restrict-traffic
+  labels:
+    app.kubernetes.io/part-of: event-hub
+spec:
+  podSelector:
+    matchLabels:
+      run: server
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              run: client
+      ports:
+        - protocol: TCP
+          port: 8082
+  egress: []
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: client-restrict-egress
+  labels:
+    app.kubernetes.io/part-of: event-hub
+spec:
+  podSelector:
+    matchLabels:
+      run: client
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              run: server
+      ports:
+        - protocol: TCP
+          port: 8082
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53

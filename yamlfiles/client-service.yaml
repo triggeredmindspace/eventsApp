@@ -1,24 +1,20 @@
 apiVersion: v1
 kind: Service
 metadata:
-        #creationTimestamp: "2019-09-25T20:32:52Z"
+  name: client-lb
   labels:
     run: client
-  name: client-lb
-  namespace: default
-  #resourceVersion: "29987"
-  #selfLink: /api/v1/namespaces/default/services/client-lb
-  #uid: a5c8a092-dfd3-11e9-974c-42010a80011e
+    app.kubernetes.io/name: events-web
+    app.kubernetes.io/part-of: event-hub
 spec:
-        #clusterIP: 10.12.13.29
-        #externalTrafficPolicy: Cluster
-  ports:
-  - port: 80
-    protocol: TCP
-    targetPort: 8080
+  type: LoadBalancer
+  # Preserve the visitor's source IP so per-IP rate limiting works
+  # (with "Cluster" every request appears to come from a node IP).
+  externalTrafficPolicy: Local
   selector:
     run: client
-  sessionAffinity: None
-  type: LoadBalancer
-status:
-  loadBalancer: {}
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP

@@ -1,0 +1,22 @@
+{
+  "name": "event-hub",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Event Hub: web frontend (client/) and events API (server/)",
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.5"
+  },
+  "scripts": {
+    "install:all": "npm ci && npm ci --prefix server && npm ci --prefix client",
+    "lint": "eslint .",
+    "test": "npm test --prefix server && npm test --prefix client",
+    "audit:all": "npm audit && npm audit --prefix server && npm audit --prefix client"
+  },
+  "license": "ISC",
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0"
+  }
+}

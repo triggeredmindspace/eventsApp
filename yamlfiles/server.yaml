@@ -1,24 +1,75 @@
-apiVersion: apps/v1beta1
+apiVersion: apps/v1
 kind: Deployment
 metadata:
-  creationTimestamp: null
+  name: server
   labels:
     run: server
-  name: server
+    app.kubernetes.io/name: events-api
+    app.kubernetes.io/part-of: event-hub
 spec:
-  replicas: 3
+  # The API currently stores events in memory, so every replica would hold a
+  # different copy of the data. Keep one replica until a shared datastore
+  # (e.g. Firestore or Cloud SQL) replaces InMemoryEventRepository.
+  replicas: 1
+  revisionHistoryLimit: 5
   selector:
     matchLabels:
       run: server
-  strategy: {}
   template:
     metadata:
-      creationTimestamp: null
       labels:
         run: server
+        app.kubernetes.io/name: events-api
+        app.kubernetes.io/part-of: event-hub
     spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
       containers:
-      - image: gcr.io/first-tide-253916/server:vBUILDNUMBER
-        name: server
-        resources: {}
-status: {}
+        - name: server
+          image: gcr.io/first-tide-253916/server:vBUILDNUMBER
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8082
+          env:
+            - name: NODE_ENV
+              value: production
+            - name: LOG_LEVEL
+              value: info
+            - name: MAX_EVENTS
+              value: "500"
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+            failureThreshold: 2
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+          lifecycle:
+            # Give load balancers time to stop routing here before shutdown.
+            preStop:
+              exec:
+                command: ["sleep", "5"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]

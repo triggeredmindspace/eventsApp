@@ -1,22 +1,20 @@
+# Internal-only Service for the events API (ClusterIP: not reachable from
+# outside the cluster). The name is kept as "server-lb" because the web
+# frontend's EVENTS_API_URL points at it.
 apiVersion: v1
 kind: Service
 metadata:
-        #labels:
-          #run: server
   name: server-lb
-  # namespace: default
-  #resourceVersion: "30075"
-  #selfLink: /api/v1/namespaces/default/services/server-lb
-  #uid: b50e3374-dfd3-11e9-974c-42010a80011e
+  labels:
+    run: server
+    app.kubernetes.io/name: events-api
+    app.kubernetes.io/part-of: event-hub
 spec:
-        #clusterIP: 10.12.0.122
-        #externalTrafficPolicy: Cluster
-  ports:
-  - port: 8082
-    protocol: TCP
-    targetPort: 8082
+  type: ClusterIP
   selector:
     run: server
-  type: ClusterIP
-    #status:
-        #loadBalancer: {}
+  ports:
+    - name: http
+      port: 8082
+      targetPort: http
+      protocol: TCP

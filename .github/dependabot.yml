@@ -1,0 +1,27 @@
+# Weekly, grouped dependency updates instead of a stream of one-off alerts.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: ["/", "/server", "/client"]
+    schedule:
+      interval: weekly
+    groups:
+      npm-minor-and-patch:
+        update-types: ["minor", "patch"]
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: docker
+    directories: ["/server", "/client"]
+    schedule:
+      interval: weekly
+    groups:
+      node-image:
+        patterns: ["node"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
