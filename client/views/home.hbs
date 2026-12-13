@@ -1,8 +1,19 @@
-<ul >
-  {{#events}}
-    <li>
-        <h2>{{ title }}</h2>
-        <p>{{ description }}</p>
-    </li>
-  {{/events}}
-</ul>
+<h1>Welcome to Event Hub</h1>
+
+<section aria-labelledby="events-heading">
+  <h2 id="events-heading">Upcoming events</h2>
+  {{#if events.length}}
+    <ul class="event-list">
+      {{#each events}}
+        <li class="event">
+          <h3>{{title}}</h3>
+          <p>{{description}}</p>
+        </li>
+      {{/each}}
+    </ul>
+  {{else}}
+    <p class="empty">No events yet. Add the first one below.</p>
+  {{/if}}
+</section>
+
+{{> eventForm form=form limits=limits}}

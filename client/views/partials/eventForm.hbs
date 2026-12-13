@@ -1,0 +1,30 @@
+<section aria-labelledby="add-event-heading" class="card">
+  <h2 id="add-event-heading">Add an event</h2>
+
+  {{#if form.errors.form}}
+    <p class="error" role="alert">{{form.errors.form}}</p>
+  {{/if}}
+
+  <form action="/events" method="post" novalidate>
+    <div class="field">
+      <label for="title">Title</label>
+      <input id="title" name="title" type="text" required maxlength="{{limits.titleMaxLength}}"
+        value="{{form.values.title}}"
+        {{#if form.errors.title}}aria-invalid="true" aria-describedby="title-error"{{/if}}>
+      {{#if form.errors.title}}
+        <p id="title-error" class="error">{{form.errors.title}}</p>
+      {{/if}}
+    </div>
+
+    <div class="field">
+      <label for="description">Description</label>
+      <textarea id="description" name="description" rows="3" required maxlength="{{limits.descriptionMaxLength}}"
+        {{#if form.errors.description}}aria-invalid="true" aria-describedby="description-error"{{/if}}>{{form.values.description}}</textarea>
+      {{#if form.errors.description}}
+        <p id="description-error" class="error">{{form.errors.description}}</p>
+      {{/if}}
+    </div>
+
+    <button type="submit">Add event</button>
+  </form>
+</section>
